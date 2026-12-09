@@ -3,6 +3,7 @@ import {unstable_cache} from 'next/cache';
 
 import {meetupEvents} from '@/src/db/schema/tables';
 import {formatRideMeta} from '@/src/lib/meetup/format';
+import {selectUpcomingRideRows} from '@/src/lib/meetup/select-upcoming';
 
 export interface UpcomingMeetupRide {
   readonly title: string;
@@ -27,14 +28,15 @@ const getUpcomingMeetupRidesCached = unstable_cache(
           title: meetupEvents.title,
           link: meetupEvents.url,
           startDate: meetupEvents.startDate,
+          endDate: meetupEvents.endDate,
           location: meetupEvents.location,
+          description: meetupEvents.description,
         })
         .from(meetupEvents)
         .where(gt(meetupEvents.startDate, new Date()))
-        .orderBy(asc(meetupEvents.startDate))
-        .limit(limit);
+        .orderBy(asc(meetupEvents.startDate), asc(meetupEvents.guid));
 
-      return rows.map((row) => ({
+      return selectUpcomingRideRows(rows, limit).map((row) => ({
         title: row.title,
         link: row.link,
         date: row.startDate.toISOString(),
@@ -46,7 +48,7 @@ const getUpcomingMeetupRidesCached = unstable_cache(
       return [];
     }
   },
-  ['upcoming-meetup-rides-eastern-v1'],
+  ['upcoming-meetup-rides-eastern-v2'],
   {
     revalidate: FOUR_HOURS_IN_SECONDS,
   },
